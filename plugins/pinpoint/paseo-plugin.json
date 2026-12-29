@@ -1,0 +1,8 @@
+{
+  "id": "pinpoint",
+  "name": "Pinpoint",
+  "description": "Select passages in agent replies and send several focused questions together.",
+  "requirements": {
+    "paseo": ">=0.22.3"
+  }
+}
