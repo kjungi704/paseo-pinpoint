@@ -22,10 +22,12 @@ export default function contribute(client: PluginClientContext) {
     title: "Pinpoint",
     Component: ComposerMarker,
   });
+  let nextQuestion = 0;
+  const sessionId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
   const removeSelection = installSelection((agentId, quote, question) => {
     const [composer] = client.composers({ agentId });
-    if (!composer) throw new Error("The original chat composer is unavailable.");
-    const id = globalThis.crypto.randomUUID();
+    if (!composer) return false;
+    const id = `${sessionId}-${++nextQuestion}`;
     const excerpt = quote.split("\n").map((line) => `> ${line}`).join("\n");
     composer.addAttachment({
       sourceId: questionSourceId,
@@ -38,6 +40,7 @@ export default function contribute(client: PluginClientContext) {
         resourceType: "question",
       },
     });
+    return true;
   });
   return () => {
     removeSelection();

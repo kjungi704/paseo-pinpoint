@@ -3,6 +3,8 @@ import { Platform } from "react-native";
 type Box = { top: number; bottom: number; left: number; right: number; width: number };
 type Element = {
   parentElement: Element | null;
+  readonly isConnected: boolean;
+  getClientRects(): ArrayLike<Box>;
   textContent: string;
   value: string;
   style: { top: string; left: string; setProperty(name: string, value: string): void };
@@ -38,9 +40,10 @@ declare const document: {
   removeEventListener(name: string, listener: Listener, capture?: boolean): void;
 };
 declare const MutationObserver: new (callback: () => void) => {
-  observe(target: Element, options: { childList: boolean }): void;
+  observe(target: Element, options: { childList: boolean; subtree?: boolean; attributes?: boolean; attributeFilter?: string[] }): void;
   disconnect(): void;
 };
+declare const location: { href: string };
 declare const innerWidth: number;
 declare const innerHeight: number;
 
@@ -57,7 +60,7 @@ function findAgent(element: Element): string | undefined {
   }
 }
 
-export function installSelection(add: (agentId: string, quote: string, question: string) => void) {
+export function installSelection(add: (agentId: string, quote: string, question: string) => boolean) {
   if (Platform.OS !== "web" || typeof document === "undefined") return () => {};
   const style = document.createElement("style");
   style.textContent = `
@@ -99,9 +102,12 @@ export function installSelection(add: (agentId: string, quote: string, question:
   let editing = false;
   let menu: Element | null = null;
   let menuButton: Element | undefined;
+  let editorObserver: InstanceType<typeof MutationObserver> | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   function hide() {
+    editorObserver?.disconnect();
+    editorObserver = undefined;
     if (menuButton) {
       menuButton.remove();
       menu?.removeAttribute("data-pinpoint-integrated");
@@ -150,6 +156,20 @@ export function installSelection(add: (agentId: string, quote: string, question:
     panel.setAttribute("data-pinpoint-popup", "");
     const trigger = button("Pinpoint", () => {
       editing = true;
+      const originalRoute = location.href;
+      function originalReplyIsVisible() {
+        return originalRoute === location.href && container!.isConnected &&
+          container!.getClientRects().length > 0;
+      }
+      editorObserver = new MutationObserver(() => {
+        if (!originalReplyIsVisible()) hide();
+      });
+      editorObserver.observe(document.body, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["hidden", "style", "class", "aria-hidden"],
+      });
       menuButton?.remove();
       menu?.removeAttribute("data-pinpoint-integrated");
       menuButton = undefined;
@@ -170,8 +190,12 @@ export function installSelection(add: (agentId: string, quote: string, question:
       const save = () => {
         const question = input.value.trim();
         if (!question) return input.focus();
+        if (!originalReplyIsVisible()) return hide();
         try {
-          add(agentId, quote, question);
+          if (!add(agentId, quote, question)) {
+            error.textContent = "This chat’s composer is unavailable. Reopen the chat and try again.";
+            return input.focus();
+          }
           hide();
         } catch {
           error.textContent = "Could not add the question. Try again.";
@@ -211,7 +235,7 @@ export function installSelection(add: (agentId: string, quote: string, question:
   observer.observe(document.body, { childList: true });
   const listeners: Array<[string, Listener, boolean?]> = [
     ["mouseup", (event) => { if (!inside(event) && !editing) schedule(); }],
-    ["mousedown", (event) => { if (!inside(event) && !editing) hide(); }],
+    ["pointerdown", (event) => { if (!inside(event)) hide(); }, true],
     ["keyup", (event) => {
       if (event.key === "Escape") hide();
       else if (!editing && !inside(event)) schedule();
