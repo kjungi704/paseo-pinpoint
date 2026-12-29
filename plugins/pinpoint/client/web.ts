@@ -68,6 +68,7 @@ export function installSelection(add: (agentId: string, quote: string, question:
       translate: min(0px, calc(100vw - var(--pinpoint-menu-right, 0px) - 8px)) 0;
       isolation: isolate; z-index: 10002;
     }
+    [data-cp-select] > [data-pinpoint-trigger] ~ [data-pinpoint-trigger] { display: none; }
     [data-cp-select][data-pinpoint-integrated] > button {
       appearance: none; box-shadow: none; border: 0; background: transparent;
     }
@@ -101,8 +102,10 @@ export function installSelection(add: (agentId: string, quote: string, question:
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   function hide() {
-    menuButton?.remove();
-    menu?.removeAttribute("data-pinpoint-integrated");
+    if (menuButton) {
+      menuButton.remove();
+      menu?.removeAttribute("data-pinpoint-integrated");
+    }
     menuButton = undefined;
     surface?.remove();
     surface = undefined;
@@ -129,7 +132,7 @@ export function installSelection(add: (agentId: string, quote: string, question:
     if (hostMenu === menu && menuButton) return;
     hide();
     menu = hostMenu;
-    if (!menu) return;
+    if (!menu || menu.querySelector("[data-pinpoint-trigger]")) return;
     const selection = document.getSelection();
     if (!selection || selection.isCollapsed || selection.rangeCount !== 1) return;
     const quote = selection.toString().trim();
