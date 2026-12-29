@@ -32,6 +32,16 @@ Each attachment contains the selected passage and your question. For example:
 Question: How is the retry delay calculated?
 ```
 
+## Screenshots
+
+**Write a question about a selected passage**
+
+![Pinpoint question editor with the selected passage above the question](plugins/pinpoint/assets/question.png)
+
+**Review questions before sending**
+
+![Three Pinpoint questions in the composer's expanded attachment list](plugins/pinpoint/assets/attachments.png)
+
 ## Compatibility and data
 
 Pinpoint reads the text you select in a visible agent reply and uses that reply's composer to attach your question. Paseo handles draft attachments and sends their text to the configured agent provider when you send the message. Pinpoint makes no external network requests of its own.
